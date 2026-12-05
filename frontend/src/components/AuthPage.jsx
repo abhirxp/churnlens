@@ -54,6 +54,7 @@ export default function AuthPage({
   onAuthenticated,
   onContinueWithoutLogin,
   onBackHome,
+  pendingUpgrade = false,
 }) {
   const [mode, setMode] = useState("signin"); // 'signin' | 'signup'
   const [fullName, setFullName] = useState("");
@@ -158,6 +159,12 @@ export default function AuthPage({
             Simple, actionable customer churn intelligence.
           </p>
         </div>
+
+        {pendingUpgrade && (
+          <div className="mt-4 rounded-xl border border-[#10B981]/40 bg-[#10B981]/10 px-3.5 py-2.5 text-xs font-semibold text-[#059669] dark:text-[#B8F34E] text-center">
+            Sign in or create an account to upgrade your ChurnView plan.
+          </div>
+        )}
 
         {/* Sign In / Create Account Tabs */}
         <div className="mt-6 grid grid-cols-2 p-1 rounded-xl border border-[#E2E8F0] dark:border-[#2C2F33] bg-[#F8FAFC] dark:bg-[#16181A]">

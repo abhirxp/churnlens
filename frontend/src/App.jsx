@@ -51,6 +51,9 @@ export default function App() {
   });
   const [planToast, setPlanToast] = useState("");
   const [pricingOpen, setPricingOpen] = useState(false);
+  const [pendingUpgrade, setPendingUpgrade] = useState(
+    () => sessionStorage.getItem("churnview_pending_upgrade") === "true"
+  );
   const [popupAdOpen, setPopupAdOpen] = useState(false);
   const [popupPromoIndex, setPopupPromoIndex] = useState(0);
   const pendingDatasetAdRef = useRef(false);
@@ -151,6 +154,10 @@ export default function App() {
   const handleSelectPlan = useCallback(
     (nextPlan) => {
       const normalized = VALID_PLANS.includes(nextPlan) ? nextPlan : "free";
+      if (!currentUser && normalized !== "free") {
+        setUserPlan("free");
+        return;
+      }
       setUserPlan(normalized);
       if (normalized !== "free") {
         setPopupAdOpen(false);
@@ -159,8 +166,17 @@ export default function App() {
       }
       setPlanToast(`Switched to ${PLAN_LABELS[normalized]}`);
     },
-    [clearPostLoadTimer]
+    [currentUser, clearPostLoadTimer]
   );
+
+  const handleRequireAuthForUpgrade = useCallback(() => {
+    setPendingUpgrade(true);
+    sessionStorage.setItem("churnview_pending_upgrade", "true");
+    setPricingOpen(false);
+    setPopupAdOpen(false);
+    setPostAuthStep(step === "input" ? "input" : "dashboard");
+    setStep("auth");
+  }, [step]);
 
   const handleProceedToAnalysis = useCallback(async () => {
     setStep("dashboard");
@@ -178,6 +194,10 @@ export default function App() {
 
   const handleAuthenticated = useCallback(
     async (session) => {
+      const shouldResumeUpgrade =
+        pendingUpgrade || sessionStorage.getItem("churnview_pending_upgrade") === "true";
+      setPendingUpgrade(false);
+      sessionStorage.removeItem("churnview_pending_upgrade");
       setCurrentUser(session);
       if (session?.isFirstTime || !localStorage.getItem("churnlens_user_plan")) {
         setUserPlan("free");
@@ -190,13 +210,18 @@ export default function App() {
       } else {
         await handleProceedToAnalysis();
       }
+      if (shouldResumeUpgrade) {
+        setPricingOpen(true);
+      }
     },
-    [postAuthStep, handleProceedToAnalysis, refreshStatus]
+    [pendingUpgrade, postAuthStep, handleProceedToAnalysis, refreshStatus]
   );
 
   const handleContinueWithoutLogin = useCallback(async () => {
     localStorage.removeItem("churnlens_user_plan");
     sessionStorage.removeItem("churnview_guest_has_data");
+    sessionStorage.removeItem("churnview_pending_upgrade");
+    setPendingUpgrade(false);
     lastPopupAtRef.current = 0;
     pendingDatasetAdRef.current = false;
     clearPostLoadTimer();
@@ -223,6 +248,8 @@ export default function App() {
     localStorage.removeItem("churnlens_user_plan");
     sessionStorage.removeItem("churnview_step");
     sessionStorage.removeItem("churnview_guest_has_data");
+    sessionStorage.removeItem("churnview_pending_upgrade");
+    setPendingUpgrade(false);
     lastPopupAtRef.current = 0;
     pendingDatasetAdRef.current = false;
     clearPostLoadTimer();
@@ -336,6 +363,7 @@ export default function App() {
           onAuthenticated={handleAuthenticated}
           onContinueWithoutLogin={handleContinueWithoutLogin}
           onBackHome={() => setStep("welcome")}
+          pendingUpgrade={pendingUpgrade}
         />
       ) : step === "input" ? (
         <DataInputPage
@@ -383,6 +411,8 @@ export default function App() {
         onClose={() => setPricingOpen(false)}
         userPlan={userPlan}
         onSelectPlan={handleSelectPlan}
+        isGuest={!currentUser}
+        onRequireAuth={handleRequireAuthForUpgrade}
       />
 
       {planToast && (

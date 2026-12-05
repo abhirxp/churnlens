@@ -1,5 +1,5 @@
-import React from "react";
-import { Check, Crown, Layers, ShieldCheck, Sparkles, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Check, Crown, Layers, Lock, LogIn, ShieldCheck, Sparkles, X } from "lucide-react";
 
 const PLANS = [
   {
@@ -52,10 +52,29 @@ const PLANS = [
   },
 ];
 
-export default function PricingModal({ isOpen, onClose, userPlan, onSelectPlan }) {
+export default function PricingModal({
+  isOpen,
+  onClose,
+  userPlan,
+  onSelectPlan,
+  isGuest = false,
+  onRequireAuth,
+}) {
+  const [guestPromptHighlight, setGuestPromptHighlight] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setGuestPromptHighlight(false);
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const choosePlan = (planId) => {
+    if (isGuest && planId !== "free") {
+      setGuestPromptHighlight(true);
+      return;
+    }
     onSelectPlan(planId);
     onClose();
   };
@@ -90,6 +109,40 @@ export default function PricingModal({ isOpen, onClose, userPlan, onSelectPlan }
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {/* Guest Mode Sign-In Notice */}
+        {isGuest && (
+          <div
+            role="status"
+            className={`mx-4 sm:mx-6 mt-4 rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
+              guestPromptHighlight
+                ? "border-[#84CC16] dark:border-[#B8F34E] bg-[#84CC16]/15 dark:bg-[#B8F34E]/15 ring-2 ring-[#84CC16]/40 dark:ring-[#B8F34E]/40"
+                : "border-[#10B981]/40 bg-[#10B981]/10"
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 rounded-xl bg-[#84CC16]/20 dark:bg-[#B8F34E]/20 text-[#059669] dark:text-[#B8F34E] flex items-center justify-center shrink-0">
+                <Lock className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-xs sm:text-sm font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
+                  Please sign in to upgrade your plan
+                </div>
+                <p className="text-[11px] sm:text-xs text-[#64748B] dark:text-[#CBD5E1] mt-0.5">
+                  Guest Mode is limited to the Free Plan. Sign in or create an account to activate Ad-Free or Pro.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onRequireAuth}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#84CC16] hover:bg-[#75b812] dark:bg-[#B8F34E] dark:hover:bg-[#a7e637] text-[#0F172A] px-4 py-2.5 text-xs font-extrabold shrink-0 transition-all shadow-sm"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Sign In to Upgrade</span>
+            </button>
+          </div>
+        )}
 
         {/* 3-Column Responsive Pricing Grid */}
         <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
@@ -190,7 +243,11 @@ export default function PricingModal({ isOpen, onClose, userPlan, onSelectPlan }
                       : "border border-[#E2E8F0] dark:border-[#2C2F33] bg-[#F8FAFC] dark:bg-[#16181A] hover:border-[#84CC16] dark:hover:border-[#B8F34E]"
                   }`}
                 >
-                  {isActive ? "Current Plan" : plan.ctaLabel}
+                  {isActive
+                    ? "Current Plan"
+                    : isGuest && plan.id !== "free"
+                    ? "Sign In to Upgrade"
+                    : plan.ctaLabel}
                 </button>
               </div>
             );
