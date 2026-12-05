@@ -2,7 +2,7 @@ import React from "react";
 import { Megaphone, Sparkles } from "lucide-react";
 
 export default function AdSlot({ variant = "banner", userPlan = "free", onOpenPricing }) {
-  if (userPlan === "ad_free" || userPlan === "pro") {
+  if (userPlan !== "free") {
     return null;
   }
 
@@ -17,14 +17,14 @@ export default function AdSlot({ variant = "banner", userPlan = "free", onOpenPr
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#8A8F98] whitespace-nowrap">
             <Megaphone className="w-3 h-3 opacity-75 shrink-0" />
-            Sponsored · Ad
+            Advertisement · Sponsored
           </span>
           <button
             type="button"
             onClick={onOpenPricing}
             className="whitespace-nowrap shrink-0 text-[11px] font-semibold text-[#059669] dark:text-[#B8F34E] hover:underline transition-colors"
           >
-            Remove Ads · ₹199/mo
+            Remove Ads
           </button>
         </div>
 
@@ -57,14 +57,14 @@ export default function AdSlot({ variant = "banner", userPlan = "free", onOpenPr
     >
       <div className="flex items-center justify-between gap-2 mb-2">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#8A8F98]">
-          Sponsored
+          Advertisement
         </span>
         <button
           type="button"
           onClick={onOpenPricing}
           className="whitespace-nowrap text-[10px] font-semibold text-[#059669] dark:text-[#B8F34E] hover:underline transition-colors"
         >
-          Remove Ads · ₹199/mo
+          Remove Ads
         </button>
       </div>
 

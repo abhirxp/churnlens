@@ -23,6 +23,7 @@ import {
 import AdSlot from "./AdSlot";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
+import UserMenu from "./UserMenu";
 
 const INITIAL_FORM = {
   customer_id: "",
@@ -43,6 +44,10 @@ export default function DataInputPage({
   onDataUpdated,
   userPlan = "free",
   onOpenPricing,
+  currentUser,
+  onLogout,
+  onSignIn,
+  onDatasetLoaded,
 }) {
   const [inputMode, setInputMode] = useState("upload"); // 'upload' | 'manual'
   const [importMode, setImportMode] = useState("replace"); // 'replace' | 'append'
@@ -90,6 +95,7 @@ export default function DataInputPage({
       );
       await onDataUpdated();
       await loadRecent();
+      onDatasetLoaded?.();
     } catch (err) {
       setErrorMsg(err.message || "Failed to validate and import file.");
     } finally {
@@ -112,6 +118,7 @@ export default function DataInputPage({
     try {
       await loadDemoDataset();
       await onDataUpdated();
+      onDatasetLoaded?.();
       onProceedToAnalysis();
     } catch (err) {
       setErrorMsg(err.message || "Could not load demo dataset.");
@@ -143,6 +150,7 @@ export default function DataInputPage({
       setForm((prev) => ({ ...INITIAL_FORM, contract_type: prev.contract_type }));
       await onDataUpdated();
       await loadRecent();
+      onDatasetLoaded?.();
     } catch (err) {
       setErrorMsg(err.message || "Could not save customer.");
     } finally {
@@ -168,9 +176,9 @@ export default function DataInputPage({
             <Logo size="sm" />
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {totalCustomers > 0 && (
-              <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] dark:border-[#2C2F33] bg-[#F8FAFC] dark:bg-[#1E2023] px-3 py-1 text-xs font-medium text-[#64748B] dark:text-[#8A8F98]">
+              <span className="hidden lg:inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] dark:border-[#2C2F33] bg-[#F8FAFC] dark:bg-[#1E2023] px-3 py-1 text-xs font-medium text-[#64748B] dark:text-[#8A8F98]">
                 <Database className="w-3.5 h-3.5 text-[#059669] dark:text-[#10B981]" />
                 {totalCustomers} records ready
               </span>
@@ -181,11 +189,12 @@ export default function DataInputPage({
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] dark:border-[#2C2F33] bg-white dark:bg-[#1E2023] hover:border-[#84CC16] dark:hover:border-[#B8F34E] px-2.5 sm:px-3 py-2 text-xs font-bold transition-colors"
             >
               <Crown className="w-3.5 h-3.5 text-[#059669] dark:text-[#B8F34E]" />
-              <span>
-                {userPlan === "pro" ? "Pro" : userPlan === "ad_free" ? "Ad-Free" : "Upgrade"}
+              <span className="hidden xs:inline sm:inline">
+                {userPlan === "pro" ? "Pro" : userPlan === "adfree" ? "Ad-Free" : "Upgrade"}
               </span>
             </button>
-            <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+            <UserMenu user={currentUser} onLogout={onLogout} onSignIn={onSignIn} />
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} compact />
           </div>
         </div>
       </header>
@@ -364,7 +373,7 @@ export default function DataInputPage({
               <div className="mt-6 space-y-3">
                 <a
                   href={getTemplateDownloadUrl()}
-                  download="churnlens_sample_template.xlsx"
+                  download="churnview_sample_template.xlsx"
                   className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] dark:border-[#2C2F33] bg-[#F8FAFC] dark:bg-[#16181A] hover:border-[#059669] dark:hover:border-[#10B981] px-4 py-3 text-xs font-bold transition-all"
                 >
                   <FileSpreadsheet className="w-4 h-4 text-[#059669] dark:text-[#10B981]" />

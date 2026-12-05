@@ -28,6 +28,29 @@ REQUIRED_COLUMNS = [
 
 VALID_CONTRACTS = ("Monthly", "Quarterly", "Annual")
 
+CONTRACT_ALIASES = {
+    "monthly": "Monthly",
+    "month-to-month": "Monthly",
+    "month to month": "Monthly",
+    "m2m": "Monthly",
+    "quarterly": "Quarterly",
+    "quarter": "Quarterly",
+    "3 months": "Quarterly",
+    "3-month": "Quarterly",
+    "annual": "Annual",
+    "annually": "Annual",
+    "yearly": "Annual",
+    "year": "Annual",
+    "one year": "Annual",
+    "one-year": "Annual",
+    "1 year": "Annual",
+    "1-year": "Annual",
+    "two year": "Annual",
+    "two-year": "Annual",
+    "2 year": "Annual",
+    "2-year": "Annual",
+}
+
 FEATURE_COLUMNS = [
     "tenure_months",
     "monthly_spend",
@@ -133,10 +156,11 @@ def validate_customer_record(record: Dict[str, Any]) -> Dict[str, Any]:
         raise ValueError("support_tickets cannot be negative.")
 
     contract_raw = str(record.get("contract_type", "")).strip().lower()
-    contract_map = {c.lower(): c for c in VALID_CONTRACTS}
-    if contract_raw not in contract_map:
-        raise ValueError("contract_type must be one of: Monthly, Quarterly, Annual.")
-    contract = contract_map[contract_raw]
+    if contract_raw not in CONTRACT_ALIASES:
+        raise ValueError(
+            "contract_type must be Monthly (or Month-to-Month), Quarterly, or Annual (or One-Year / Two-Year)."
+        )
+    contract = CONTRACT_ALIASES[contract_raw]
 
     try:
         days = int(float(record["days_since_last_activity"]))
@@ -214,14 +238,31 @@ def validate_and_normalize_df(df: pd.DataFrame) -> pd.DataFrame:
         raise ValueError("customer_id cannot be blank.")
 
     # Normalize & validate contract_type
-    contract_map = {c.lower(): c for c in VALID_CONTRACTS}
-    df["contract_type"] = df["contract_type"].astype(str).str.strip().str.lower().map(contract_map)
+    df["contract_type"] = df["contract_type"].astype(str).str.strip().str.lower().map(CONTRACT_ALIASES)
     if df["contract_type"].isna().any():
         bad_rows = (df.index[df["contract_type"].isna()] + 2).tolist()[:5]
         raise ValueError(
             f"Invalid contract_type at row(s) {bad_rows}. "
-            "Allowed values: Monthly, Quarterly, Annual."
+            "Allowed values: Monthly (Month-to-Month), Quarterly, or Annual (One-Year / Two-Year)."
         )
+
+    # Normalize string boolean/label churned values if provided (Yes/No, True/False, Active/Churned)
+    churn_str = df["churned"].astype(str).str.strip().str.lower()
+    churn_alias = {
+        "yes": 1,
+        "true": 1,
+        "churned": 1,
+        "1": 1,
+        "1.0": 1,
+        "no": 0,
+        "false": 0,
+        "active": 0,
+        "0": 0,
+        "0.0": 0,
+    }
+    mapped_churn = churn_str.map(churn_alias)
+    if mapped_churn.notna().all():
+        df["churned"] = mapped_churn
 
     # Validate numeric fields
     numeric_int_cols = ["tenure_months", "support_tickets", "days_since_last_activity"]
@@ -658,10 +699,9 @@ def compute_analytics(db_path: str = DB_PATH) -> Dict[str, Any]:
 def predict_what_if(payload: Dict[str, Any], db_path: str = DB_PATH) -> Dict[str, Any]:
     """Predict churn probability and retention recommendation for a hypothetical customer."""
     contract_raw = str(payload.get("contract_type", "Monthly")).strip().lower()
-    contract_map = {c.lower(): c for c in VALID_CONTRACTS}
-    if contract_raw not in contract_map:
+    if contract_raw not in CONTRACT_ALIASES:
         raise ValueError("contract_type must be Monthly, Quarterly, or Annual.")
-    contract = contract_map[contract_raw]
+    contract = CONTRACT_ALIASES[contract_raw]
 
     tenure = max(0, int(float(payload.get("tenure_months", 1))))
     spend = max(0.0, float(payload.get("monthly_spend", 0.0)))

@@ -38,6 +38,12 @@ class PredictPayload(BaseModel):
     days_since_last_activity: int = Field(..., ge=0)
 
 
+@app.get("/")
+@app.get("/health")
+def health_check():
+    return {"status": "ok", "service": "ChurnLens API", "docs": "/docs"}
+
+
 @app.get("/api/status")
 def get_status():
     return analysis.get_status_summary()

@@ -2,8 +2,17 @@ import React from "react";
 import { ArrowRight, ShieldCheck, SlidersHorizontal, Sparkles } from "lucide-react";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
+import UserMenu from "./UserMenu";
 
-export default function WelcomePage({ theme, onToggleTheme, onGetStarted, totalCustomers }) {
+export default function WelcomePage({
+  theme,
+  onToggleTheme,
+  onGetStarted,
+  totalCustomers,
+  currentUser,
+  onLogout,
+  onSignIn,
+}) {
   return (
     <div className="relative min-h-screen w-full overflow-hidden flex flex-col items-center justify-center px-6 py-12 bg-[#F4F6F8] dark:bg-[#111315]">
       {/* Subtle emerald radial glow */}
@@ -14,8 +23,9 @@ export default function WelcomePage({ theme, onToggleTheme, onGetStarted, totalC
         <div className="w-[620px] h-[620px] rounded-full bg-[#059669]/10 dark:bg-[#10B981]/15 blur-[130px]" />
       </div>
 
-      {/* Top-right Dark/Light toggle */}
-      <div className="absolute top-6 right-6 z-20">
+      {/* Top-right User Menu & Dark/Light toggle */}
+      <div className="absolute top-5 right-5 z-20 flex items-center gap-2.5">
+        {currentUser && <UserMenu user={currentUser} onLogout={onLogout} onSignIn={onSignIn} />}
         <ThemeToggle theme={theme} onToggle={onToggleTheme} />
       </div>
 

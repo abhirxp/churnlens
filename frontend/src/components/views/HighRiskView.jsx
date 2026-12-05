@@ -14,12 +14,15 @@ import {
   X,
 } from "lucide-react";
 import { formatINR, getExportUrl } from "../../api";
+import AdSlot from "../AdSlot";
 
 const CONTRACT_FILTERS = ["All", "Monthly", "Quarterly", "Annual"];
+const PAGE_SIZE = 50;
 
 export default function HighRiskView({ analytics, userPlan = "free", onOpenPricing }) {
   const [minRisk, setMinRisk] = useState(0);
   const [contractFilter, setContractFilter] = useState("All");
+  const [page, setPage] = useState(1);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [copiedKey, setCopiedKey] = useState("");
 
@@ -27,12 +30,27 @@ export default function HighRiskView({ analytics, userPlan = "free", onOpenPrici
 
   const rows = useMemo(() => {
     const list = analytics?.high_risk_customers || [];
-    return list.filter(
-      (c) =>
-        c.churn_risk >= minRisk &&
-        (contractFilter === "All" || c.contract_type === contractFilter)
-    );
+    return list
+      .filter(
+        (c) =>
+          c.churn_risk >= minRisk &&
+          (contractFilter === "All" || c.contract_type === contractFilter)
+      )
+      .sort(
+        (a, b) =>
+          b.churn_risk - a.churn_risk || b.monthly_spend - a.monthly_spend
+      );
   }, [analytics, minRisk, contractFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+
+  const visibleRows = isPro
+    ? rows.slice(startIdx, startIdx + PAGE_SIZE)
+    : rows.slice(0, 3);
+  const lockedRows = isPro ? [] : rows.slice(3, 8);
+  const hasLockedRows = !isPro && rows.length > 3;
 
   const totalFilteredRevenue = useMemo(
     () => rows.reduce((sum, c) => sum + c.monthly_spend, 0),
@@ -84,7 +102,7 @@ export default function HighRiskView({ analytics, userPlan = "free", onOpenPrici
               minRisk,
               contractType: contractFilter,
             })}
-            download="churnlens_high_risk_customers.xlsx"
+            download="churnview_high_risk_customers.xlsx"
             className="inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] dark:border-[#2C2F33] bg-white dark:bg-[#1E2023] hover:border-[#059669] dark:hover:border-[#10B981] px-4 py-2.5 text-xs font-bold transition-all"
           >
             <FileSpreadsheet className="w-4 h-4 text-[#059669] dark:text-[#10B981]" />
@@ -97,7 +115,7 @@ export default function HighRiskView({ analytics, userPlan = "free", onOpenPrici
               minRisk,
               contractType: contractFilter,
             })}
-            download="churnlens_high_risk_customers.csv"
+            download="churnview_high_risk_customers.csv"
             className="inline-flex items-center gap-2 rounded-xl bg-[#84CC16] hover:bg-[#75b812] dark:bg-[#B8F34E] dark:hover:bg-[#a7e637] text-[#0F172A] px-4 py-2.5 text-xs font-extrabold transition-all"
           >
             <Download className="w-4 h-4" />
@@ -116,7 +134,7 @@ export default function HighRiskView({ analytics, userPlan = "free", onOpenPrici
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-extrabold">
-                  ChurnLens Pro: Retention Offers & Outreach Scripts Active
+                  ChurnView Pro: Retention Offers & Outreach Scripts Active
                 </h2>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#84CC16] dark:bg-[#B8F34E] text-[#0F172A]">
                   PRO
@@ -136,7 +154,7 @@ export default function HighRiskView({ analytics, userPlan = "free", onOpenPrici
                 minRisk,
                 contractType: contractFilter,
               })}
-              download="churnlens_offer_campaign.xlsx"
+              download="churnview_offer_campaign.xlsx"
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#10B981]/40 bg-white dark:bg-[#1E2023] hover:border-[#10B981] px-3.5 py-2 text-xs font-bold transition-all"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-[#059669] dark:text-[#10B981]" />
@@ -149,7 +167,7 @@ export default function HighRiskView({ analytics, userPlan = "free", onOpenPrici
                 minRisk,
                 contractType: contractFilter,
               })}
-              download="churnlens_offer_campaign.csv"
+              download="churnview_offer_campaign.csv"
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#84CC16] hover:bg-[#75b812] dark:bg-[#B8F34E] dark:hover:bg-[#a7e637] text-[#0F172A] px-3.5 py-2 text-xs font-extrabold transition-all"
             >
               <Download className="w-3.5 h-3.5" />
@@ -207,7 +225,10 @@ export default function HighRiskView({ analytics, userPlan = "free", onOpenPrici
             max="90"
             step="5"
             value={minRisk}
-            onChange={(e) => setMinRisk(Number(e.target.value))}
+            onChange={(e) => {
+              setMinRisk(Number(e.target.value));
+              setPage(1);
+            }}
             className="w-full churn-slider bg-[#E2E8F0] dark:bg-[#2C2F33]"
           />
         </div>
@@ -220,7 +241,10 @@ export default function HighRiskView({ analytics, userPlan = "free", onOpenPrici
             <button
               key={type}
               type="button"
-              onClick={() => setContractFilter(type)}
+              onClick={() => {
+                setContractFilter(type);
+                setPage(1);
+              }}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all ${
                 contractFilter === type
                   ? "bg-[#84CC16] dark:bg-[#B8F34E] text-[#0F172A] border-transparent"
@@ -241,6 +265,9 @@ export default function HighRiskView({ analytics, userPlan = "free", onOpenPrici
           </div>
         </div>
       </div>
+
+      {/* Free-tier Ad Banner above High-Risk Customers table */}
+      <AdSlot variant="banner" userPlan={userPlan} onOpenPricing={onOpenPricing} />
 
       {/* Customer Risk Table */}
       <div className="min-w-0 rounded-2xl border border-[#E2E8F0] dark:border-[#2C2F33] bg-white dark:bg-[#1E2023] overflow-hidden">
@@ -269,7 +296,7 @@ export default function HighRiskView({ analytics, userPlan = "free", onOpenPrici
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]/70 dark:divide-[#2C2F33]/70">
-                {rows.map((row) => (
+                {visibleRows.map((row) => (
                   <tr
                     key={row.customer_id}
                     className="hover:bg-[#F8FAFC] dark:hover:bg-[#16181A]/60 transition-colors whitespace-nowrap"
@@ -334,6 +361,122 @@ export default function HighRiskView({ analytics, userPlan = "free", onOpenPrici
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {/* Pro Pagination Bar when > PAGE_SIZE rows */}
+        {isPro && rows.length > PAGE_SIZE && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-t border-[#E2E8F0] dark:border-[#2C2F33] bg-[#F8FAFC] dark:bg-[#16181A] text-xs">
+            <span className="text-[#64748B] dark:text-[#8A8F98]">
+              Showing{" "}
+              <strong className="text-[#0F172A] dark:text-[#F8FAFC]">
+                {startIdx + 1}–{Math.min(startIdx + PAGE_SIZE, rows.length)}
+              </strong>{" "}
+              of <strong className="text-[#0F172A] dark:text-[#F8FAFC]">{rows.length}</strong>{" "}
+              active high-risk customers
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#2C2F33] bg-white dark:bg-[#1E2023] font-semibold disabled:opacity-40 hover:border-[#84CC16] dark:hover:border-[#B8F34E]"
+              >
+                Previous
+              </button>
+              <span className="font-mono text-[11px] px-2">
+                Page {safePage} / {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#2C2F33] bg-white dark:bg-[#1E2023] font-semibold disabled:opacity-40 hover:border-[#84CC16] dark:hover:border-[#B8F34E]"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Blurred Remaining Rows + Frosted-Glass Pro Gate (Free & Ad-Free) */}
+        {hasLockedRows && (
+          <div className="relative min-h-[240px] border-t border-[#E2E8F0]/70 dark:border-[#2C2F33]/70 overflow-hidden">
+            {/* Blurred Preview Rows */}
+            <div
+              aria-hidden="true"
+              className="blur-sm select-none pointer-events-none opacity-45 overflow-hidden"
+            >
+              <table className="w-full text-left text-xs">
+                <tbody className="divide-y divide-[#E2E8F0]/70 dark:divide-[#2C2F33]/70">
+                  {lockedRows.map((row) => (
+                    <tr key={row.customer_id} className="whitespace-nowrap">
+                      <td className="py-3 px-3.5 font-mono font-bold text-xs">
+                        {row.customer_id}
+                      </td>
+                      <td className="py-3 px-2.5">{row.contract_type}</td>
+                      <td className="py-3 px-2.5">{row.tenure_months}m</td>
+                      <td className="py-3 px-2.5 font-semibold">
+                        {formatINR(row.monthly_spend)}
+                      </td>
+                      <td className="py-3 px-2.5">{row.support_tickets}</td>
+                      <td className="py-3 px-2.5">{row.days_since_last_activity}d</td>
+                      <td className="py-3 px-2.5 w-36">
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 h-2 rounded-full bg-[#E2E8F0] dark:bg-[#2C2F33] overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${progressColor(row.churn_risk)}`}
+                              style={{ width: `${Math.min(100, Math.max(3, row.churn_risk))}%` }}
+                            />
+                          </div>
+                          <span className="font-mono font-bold text-xs w-11 text-right">
+                            {row.churn_risk}%
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-2.5">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${badgeClass(
+                            row.risk_tier
+                          )}`}
+                        >
+                          {row.risk_tier}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3.5 text-right">
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] dark:border-[#2C2F33] px-2.5 py-1 text-[11px]">
+                          <Lock className="w-3 h-3" />
+                          Pro
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Frosted-Glass CTA Overlay */}
+            <div className="absolute inset-0 flex items-center justify-center p-4 bg-gradient-to-b from-white/55 via-white/80 to-white/95 dark:from-[#1E2023]/55 dark:via-[#1E2023]/80 dark:to-[#1E2023]/95 backdrop-blur-[2px]">
+              <div className="w-full max-w-md rounded-2xl border border-[#E2E8F0] dark:border-[#2C2F33] bg-white/95 dark:bg-[#16181A]/95 p-5 sm:p-6 text-center shadow-2xl">
+                <div className="mx-auto w-10 h-10 rounded-xl bg-[#84CC16]/20 dark:bg-[#B8F34E]/20 text-[#059669] dark:text-[#B8F34E] flex items-center justify-center mb-3">
+                  <Lock className="w-5 h-5" />
+                </div>
+                <h3 className="text-sm sm:text-base font-extrabold tracking-tight">
+                  Unlock all {rows.length} high-risk customers with Pro (₹499/mo)
+                </h3>
+                <p className="text-xs text-[#64748B] dark:text-[#8A8F98] mt-1">
+                  Showing top 3 highest-churn customers · {rows.length - 3} more accounts hidden
+                </p>
+                <button
+                  type="button"
+                  onClick={onOpenPricing}
+                  className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl bg-[#84CC16] hover:bg-[#75b812] dark:bg-[#B8F34E] dark:hover:bg-[#a7e637] text-[#0F172A] px-5 py-2.5 text-xs font-extrabold shadow-md shadow-[#84CC16]/20 dark:shadow-[#B8F34E]/15 transition-all"
+                >
+                  <Crown className="w-4 h-4" />
+                  <span>Upgrade to Pro</span>
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>

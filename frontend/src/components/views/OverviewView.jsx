@@ -241,17 +241,21 @@ export default function OverviewView({
                     ))}
                   </Pie>
                   <Tooltip
-                    contentStyle={{
-                      backgroundColor: colors.tooltipBg,
-                      borderColor: colors.tooltipBorder,
-                      borderRadius: "12px",
-                      color: colors.text,
-                      fontSize: "12px",
+                    content={({ active, payload }) => {
+                      if (!active || !payload || !payload.length) return null;
+                      const item = payload[0]?.payload;
+                      const val = payload[0]?.value ?? 0;
+                      return (
+                        <div className="rounded-xl border border-[#2C2F33] bg-[#16181A] px-3.5 py-2.5 shadow-xl text-xs text-[#FFFFFF]">
+                          <div className="font-bold text-[#FFFFFF]">
+                            {item?.contract_type}
+                          </div>
+                          <div className="mt-0.5 text-[#FFFFFF]">
+                            {val} accounts ({item?.churn_rate}% churn)
+                          </div>
+                        </div>
+                      );
                     }}
-                    formatter={(value, name, props) => [
-                      `${value} accounts (${props.payload.churn_rate}% churn)`,
-                      name,
-                    ]}
                   />
                 </PieChart>
               </ResponsiveContainer>

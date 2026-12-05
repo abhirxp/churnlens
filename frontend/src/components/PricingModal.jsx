@@ -1,11 +1,62 @@
 import React from "react";
-import { Check, Crown, ShieldCheck, Sparkles, X } from "lucide-react";
+import { Check, Crown, Layers, ShieldCheck, Sparkles, X } from "lucide-react";
+
+const PLANS = [
+  {
+    id: "free",
+    name: "Free Plan",
+    price: "₹0",
+    tagline: "Core churn analytics for quick exploration.",
+    icon: Layers,
+    popular: false,
+    ctaLabel: "Switch to Free",
+    features: [
+      "120-row Demo Dataset & 10-row Sample Excel Template",
+      "CSV / Excel upload & Manual Customer Entry",
+      "Overview Dashboard, Risk Distribution & Top Churn Drivers",
+      "What-If Retention Simulator",
+      "View top 3 highest-churn customers",
+      "Ad-supported experience",
+    ],
+  },
+  {
+    id: "adfree",
+    name: "Ad-Free",
+    price: "₹199",
+    tagline: "Clean, distraction-free analytics workspace.",
+    icon: ShieldCheck,
+    popular: false,
+    ctaLabel: "Activate Ad-Free",
+    features: [
+      "Everything in Free",
+      "100% Ad-Free, distraction-free workspace",
+      "Clean dashboard for client & team demos",
+    ],
+  },
+  {
+    id: "pro",
+    name: "Pro",
+    price: "₹499",
+    tagline: "Full high-risk customer intelligence & exports.",
+    icon: Crown,
+    popular: true,
+    ctaLabel: "Upgrade to Pro",
+    features: [
+      "Everything in Ad-Free",
+      "Full Point-Wise Retention Playbook",
+      "Unlock ALL high-risk / max-churn customer rows (no 3-row limit)",
+      "Higher dataset row limits (up to 10,000+ customers)",
+      "Persistent cloud storage & always-on fast performance",
+      "Exportable high-risk action lists (CSV / PDF)",
+    ],
+  },
+];
 
 export default function PricingModal({ isOpen, onClose, userPlan, onSelectPlan }) {
   if (!isOpen) return null;
 
-  const choosePlan = (plan) => {
-    onSelectPlan(plan);
+  const choosePlan = (planId) => {
+    onSelectPlan(planId);
     onClose();
   };
 
@@ -15,26 +66,19 @@ export default function PricingModal({ isOpen, onClose, userPlan, onSelectPlan }
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-sm overflow-y-auto"
     >
-      <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto overflow-x-hidden rounded-2xl border border-[#E2E8F0] dark:border-[#2C2F33] bg-[#F8FAFC] dark:bg-[#16181A] text-[#0F172A] dark:text-[#F8FAFC] shadow-2xl my-auto">
+      <div className="w-full max-w-5xl max-h-[90vh] overflow-y-auto overflow-x-hidden rounded-2xl border border-[#E2E8F0] dark:border-[#2C2F33] bg-[#F8FAFC] dark:bg-[#16181A] text-[#0F172A] dark:text-[#F8FAFC] shadow-2xl my-auto">
         {/* Header */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-4 sm:py-5 border-b border-[#E2E8F0] dark:border-[#2C2F33] bg-white dark:bg-[#1E2023]">
           <div>
             <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#059669] dark:text-[#B8F34E]">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>ChurnLens Plans</span>
+              <span>ChurnView Plans</span>
             </div>
             <h2 className="text-xl font-extrabold tracking-tight mt-0.5">
-              Choose Your Workspace Experience
+              Choose Your ChurnView Plan
             </h2>
             <p className="text-xs text-[#64748B] dark:text-[#8A8F98] mt-0.5">
-              Current tier:{" "}
-              <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                {userPlan === "pro"
-                  ? "ChurnLens Pro (₹499/mo)"
-                  : userPlan === "ad_free"
-                  ? "Ad-Free (₹199/mo)"
-                  : "Free (₹0/mo · Ads Enabled)"}
-              </span>
+              Switch instantly between ChurnView Free, Ad-Free, and Pro for live demos.
             </p>
           </div>
           <button
@@ -47,138 +91,110 @@ export default function PricingModal({ isOpen, onClose, userPlan, onSelectPlan }
           </button>
         </div>
 
-        {/* 2-Column Paid Plans */}
-        <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-          {/* Card 1 — Ad-Free */}
-          <div
-            className={`rounded-2xl border p-6 bg-white dark:bg-[#1E2023] flex flex-col justify-between transition-all ${
-              userPlan === "ad_free"
-                ? "border-[#84CC16] dark:border-[#B8F34E] ring-1 ring-[#84CC16]/40 dark:ring-[#B8F34E]/40"
-                : "border-[#E2E8F0] dark:border-[#2C2F33]"
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-2 text-sm font-bold">
-                  <ShieldCheck className="w-4 h-4 text-[#059669] dark:text-[#10B981]" />
-                  <span>Ad-Free</span>
-                </div>
-                {userPlan === "ad_free" && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#10B981]/15 text-[#059669] dark:text-[#10B981]">
-                    Active
-                  </span>
+        {/* 3-Column Responsive Pricing Grid */}
+        <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+          {PLANS.map((plan) => {
+            const Icon = plan.icon;
+            const isActive = userPlan === plan.id;
+            const isPro = plan.id === "pro";
+
+            return (
+              <div
+                key={plan.id}
+                className={`relative rounded-2xl border p-5 sm:p-6 bg-white dark:bg-[#1E2023] flex flex-col justify-between transition-all ${
+                  isPro
+                    ? "border-[#10B981] dark:border-[#10B981] shadow-lg shadow-[#10B981]/15"
+                    : isActive
+                    ? "border-[#84CC16] dark:border-[#B8F34E] ring-1 ring-[#84CC16]/40 dark:ring-[#B8F34E]/40"
+                    : "border-[#E2E8F0] dark:border-[#2C2F33]"
+                }`}
+              >
+                {isPro && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-10 -right-10 w-36 h-36 rounded-full bg-[#10B981]/15 blur-2xl"
+                  />
                 )}
-              </div>
 
-              <div className="mt-4 flex items-baseline gap-1">
-                <span className="text-3xl font-extrabold tracking-tight">₹199</span>
-                <span className="text-xs font-medium text-[#64748B] dark:text-[#8A8F98]">
-                  / month
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs text-[#64748B] dark:text-[#8A8F98]">
-                Zero distractions for lean analytics teams.
-              </p>
+                <div className="relative">
+                  {/* Top Row: Name + Badges */}
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="inline-flex items-center gap-2 text-sm font-bold">
+                      <Icon
+                        className={`w-4 h-4 ${
+                          isPro
+                            ? "text-[#059669] dark:text-[#B8F34E]"
+                            : "text-[#059669] dark:text-[#10B981]"
+                        }`}
+                      />
+                      <span>{plan.name}</span>
+                    </div>
 
-              <ul className="mt-5 space-y-2.5 text-xs">
-                {[
-                  "Clean distraction-free workspace",
-                  "Removes all banner & sidebar ads",
-                  "Includes all core analytics & What-If Simulator",
-                ].map((feature) => (
-                  <li key={feature} className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-[#059669] dark:text-[#10B981] shrink-0 mt-0.5" />
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+                    <div className="flex items-center gap-1.5">
+                      {plan.popular && (
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-[#10B981]/15 text-[#059669] dark:bg-[#B8F34E] dark:text-[#0F172A]">
+                          Most Popular
+                        </span>
+                      )}
+                      {isActive && (
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#84CC16]/20 dark:bg-[#B8F34E]/20 text-[#4d7c0f] dark:text-[#B8F34E] border border-[#84CC16]/40 dark:border-[#B8F34E]/40">
+                          Current Plan
+                        </span>
+                      )}
+                    </div>
+                  </div>
 
-            <button
-              type="button"
-              onClick={() => choosePlan("ad_free")}
-              className={`mt-7 w-full rounded-xl py-3 px-4 text-xs font-extrabold transition-all ${
-                userPlan === "ad_free"
-                  ? "border border-[#059669] dark:border-[#10B981] text-[#059669] dark:text-[#10B981] bg-[#10B981]/10"
-                  : "border border-[#E2E8F0] dark:border-[#2C2F33] bg-[#F8FAFC] dark:bg-[#16181A] hover:border-[#84CC16] dark:hover:border-[#B8F34E]"
-              }`}
-            >
-              {userPlan === "ad_free" ? "Ad-Free Active (Demo)" : "Activate Ad-Free (Demo)"}
-            </button>
-          </div>
+                  {/* Price */}
+                  <div className="mt-4 flex items-baseline gap-1">
+                    <span className="text-3xl font-extrabold tracking-tight">{plan.price}</span>
+                    <span className="text-xs font-medium text-[#64748B] dark:text-[#8A8F98]">
+                      / month
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs text-[#64748B] dark:text-[#8A8F98]">
+                    {plan.tagline}
+                  </p>
 
-          {/* Card 2 — ChurnLens Pro */}
-          <div
-            className={`relative rounded-2xl border p-6 bg-white dark:bg-[#1E2023] flex flex-col justify-between transition-all shadow-lg shadow-[#10B981]/10 dark:shadow-[#10B981]/15 ${
-              userPlan === "pro"
-                ? "border-[#84CC16] dark:border-[#B8F34E] ring-2 ring-[#84CC16]/30 dark:ring-[#B8F34E]/30"
-                : "border-[#059669]/60 dark:border-[#10B981]/60"
-            }`}
-          >
-            {/* Subtle emerald radial highlight */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-10 -right-10 w-36 h-36 rounded-full bg-[#10B981]/15 blur-2xl"
-            />
-
-            <div className="relative">
-              <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-2 text-sm font-bold">
-                  <Crown className="w-4 h-4 text-[#059669] dark:text-[#B8F34E]" />
-                  <span>ChurnLens Pro</span>
+                  {/* Feature List */}
+                  <ul className="mt-5 space-y-2.5 text-xs">
+                    {plan.features.map((feature, idx) => (
+                      <li key={feature} className="flex items-start gap-2.5">
+                        <Check
+                          className={`w-4 h-4 shrink-0 mt-0.5 ${
+                            isPro
+                              ? "text-[#059669] dark:text-[#B8F34E]"
+                              : "text-[#059669] dark:text-[#10B981]"
+                          }`}
+                        />
+                        <span
+                          className={
+                            idx === 0 && plan.id !== "free" ? "font-bold" : undefined
+                          }
+                        >
+                          {feature}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-[#84CC16] dark:bg-[#B8F34E] text-[#0F172A]">
-                  Best Value
-                </span>
+
+                {/* Action Button */}
+                <button
+                  type="button"
+                  onClick={() => choosePlan(plan.id)}
+                  className={`relative mt-7 w-full rounded-xl py-3 px-4 text-xs font-extrabold transition-all ${
+                    isPro
+                      ? "bg-[#84CC16] hover:bg-[#75b812] dark:bg-[#B8F34E] dark:hover:bg-[#a7e637] text-[#0F172A] shadow-md shadow-[#84CC16]/20 dark:shadow-[#B8F34E]/15"
+                      : isActive
+                      ? "border border-[#059669] dark:border-[#10B981] text-[#059669] dark:text-[#10B981] bg-[#10B981]/10"
+                      : "border border-[#E2E8F0] dark:border-[#2C2F33] bg-[#F8FAFC] dark:bg-[#16181A] hover:border-[#84CC16] dark:hover:border-[#B8F34E]"
+                  }`}
+                >
+                  {isActive ? "Current Plan" : plan.ctaLabel}
+                </button>
               </div>
-
-              <div className="mt-4 flex items-baseline gap-1">
-                <span className="text-3xl font-extrabold tracking-tight">₹499</span>
-                <span className="text-xs font-medium text-[#64748B] dark:text-[#8A8F98]">
-                  / month
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs text-[#64748B] dark:text-[#8A8F98]">
-                Complete retention automation & outreach toolkit.
-              </p>
-
-              <ul className="mt-5 space-y-2.5 text-xs">
-                {[
-                  "Everything in Ad-Free (Zero Ads)",
-                  "AI-guided retention offers for High-Risk customers",
-                  "Ready-to-send WhatsApp/Email outreach scripts",
-                  "One-click Offer Campaign CSV/Excel export",
-                ].map((feature, idx) => (
-                  <li key={feature} className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-[#059669] dark:text-[#B8F34E] shrink-0 mt-0.5" />
-                    <span className={idx === 0 ? "font-bold" : ""}>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => choosePlan("pro")}
-              className="relative mt-7 w-full rounded-xl py-3 px-4 text-xs font-extrabold bg-[#84CC16] hover:bg-[#75b812] dark:bg-[#B8F34E] dark:hover:bg-[#a7e637] text-[#0F172A] shadow-md shadow-[#84CC16]/20 dark:shadow-[#B8F34E]/15 transition-all"
-            >
-              {userPlan === "pro" ? "Pro Active (Demo)" : "Activate Pro (Demo)"}
-            </button>
-          </div>
-        </div>
-
-        {/* Footer with Switch back to Free (Demo) */}
-        <div className="px-6 py-4 border-t border-[#E2E8F0] dark:border-[#2C2F33] bg-white/70 dark:bg-[#1E2023]/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
-          <span className="text-[#64748B] dark:text-[#8A8F98]">
-            Demo mode — switch plans anytime to preview ads, ad-free, and Pro retention tools.
-          </span>
-          <button
-            type="button"
-            onClick={() => choosePlan("free")}
-            className="font-semibold text-[#64748B] dark:text-[#8A8F98] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] underline underline-offset-4 transition-colors"
-          >
-            {userPlan === "free" ? "Currently on Free Tier (₹0/mo)" : "Switch back to Free (Demo)"}
-          </button>
+            );
+          })}
         </div>
       </div>
     </div>
